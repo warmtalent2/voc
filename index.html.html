@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>따능레터 VOC 분석</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --surface-hover: #22223a;
+    --border: #2a2a3e;
+    --accent-school: #f59e0b;
+    --accent-school-bg: rgba(245, 158, 11, 0.08);
+    --accent-lecture: #6366f1;
+    --accent-lecture-bg: rgba(99, 102, 241, 0.08);
+    --accent-ai: #06b6d4;
+    --accent-ai-bg: rgba(6, 182, 212, 0.08);
+    --text: #e8e8f0;
+    --text-muted: #8888a8;
+    --text-dim: #5a5a78;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  .header h1 {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    margin-bottom: 8px;
+  }
+
+  .header h1 span { color: var(--accent-school); }
+
+  .header p {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 300;
+  }
+
+  .header .source-info {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 5px 14px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+  }
+
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .stat-chip .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stat-chip .count {
+    font-weight: 700;
+    font-size: 16px;
+    margin-left: 4px;
+  }
+
+  .category { margin-bottom: 40px; }
+
+  .category-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .category-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .category-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .category-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card {
+    padding: 18px 22px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition: all 0.2s ease;
+    cursor: default;
+  }
+
+  .card:hover {
+    background: var(--surface-hover);
+    border-color: #3a3a58;
+  }
+
+  .card-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .card-quote {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 300;
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+    line-height: 1.8;
+  }
+
+  .school .category-icon { background: var(--accent-school-bg); }
+  .school .category-title { color: var(--accent-school); }
+  .school .card-tag { background: var(--accent-school-bg); color: var(--accent-school); }
+  .school .card-quote { border-color: rgba(245,158,11,0.25); }
+
+  .lecture .category-icon { background: var(--accent-lecture-bg); }
+  .lecture .category-title { color: var(--accent-lecture); }
+  .lecture .card-tag { background: var(--accent-lecture-bg); color: var(--accent-lecture); }
+  .lecture .card-quote { border-color: rgba(99,102,241,0.25); }
+
+  .ai .category-icon { background: var(--accent-ai-bg); }
+  .ai .category-title { color: var(--accent-ai); }
+  .ai .card-tag { background: var(--accent-ai-bg); color: var(--accent-ai); }
+  .ai .card-quote { border-color: rgba(6,182,212,0.25); }
+
+  .footer {
+    text-align: center;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 24px 16px 60px; }
+    .header h1 { font-size: 24px; }
+    .stats-bar { flex-direction: column; align-items: center; }
+    .card { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-label">Voice of Customer</div>
+    <h1>🦁 <span>따능레터</span> VOC 분석</h1>
+    <p>따능레터를 통해 수집된 고객 피드백 분류</p>
+    <div class="source-info">📬 수집 출처: 따능레터 53호 · 54호 (2025년 1~2주차 발송)</div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-chip">
+      <div class="dot" style="background: var(--accent-school);"></div>
+      따능스쿨 운영 <span class="count" id="count-school"></span>
+    </div>
+    <div class="stat-chip">
+      <div class="dot" style="background: var(--accent-lecture);"></div>
+      따능스쿨 강의 <span class="count" id="count-lecture"></span>
+    </div>
+    <div class="stat-chip">
+      <div class="dot" style="background: var(--accent-ai);"></div>
+      따능AI <span class="count" id="count-ai"></span>
+    </div>
+  </div>
+
+  <!-- 따능스쿨 운영 -->
+  <div class="category school" data-group="school">
+    <div class="category-header">
+      <div class="category-icon">🏫</div>
+      <div class="category-title">따능스쿨 운영</div>
+      <div class="category-count" id="label-school"></div>
+    </div>
+    <div class="card-list">
+
+      <div class="card">
+        <div class="card-tag">챌린지</div>
+        <div class="card-title">챌린지 재개 및 다양화 요청 (다수)</div>
+        <div class="card-quote">
+          "따능에 챌린지 열어주세요ㅠㅠ 작년 여름 이후로 안열렸는데 너무 참여하고싶어요"<br>
+          "공모전·영화제작·책출판·1일 1 AI작품 SNS 업로드 챌린지 등 기다리고있어요"<br>
+          "혼자 만들다보면 끝을 못내고 흐지부지되는경우가 많아요. 챌린지 하면 좋겠어요!"<br>
+          "챌린지 수업 오픈해주면 좋겠고~ 재수강시 50% 혜택은 자주 나왔으면 좋겠습니다"
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">브랜딩</div>
+        <div class="card-title">1인 브랜딩 강의 개설 제안</div>
+        <div class="card-quote">"작가관, 세계관 등 철학적인 부분은 시간을 두고 서서히 잡아가며 더 탄탄해지고, 작품 활동을 하면서 계속 변화해 나가는 부분이 있어서… 과정에서 함께 길을 찾아보면 훨씬 또 좋을 것 같다는 생각에 말씀 올립니다"</div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">과정 개설</div>
+        <div class="card-title">전시디렉터 / 자격증 과정 요청</div>
+        <div class="card-quote">"전시디렉터 또는 자격증과정 개설해주세요~"</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 따능스쿨 강의 -->
+  <div class="category lecture" data-group="lecture">
+    <div class="category-header">
+      <div class="category-icon">🎓</div>
+      <div class="category-title">따능스쿨 강의</div>
+      <div class="category-count" id="label-lecture"></div>
+    </div>
+    <div class="card-list">
+
+      <div class="card">
+        <div class="card-tag">강의 요청</div>
+        <div class="card-title">작가 자기 점검 / 비교 심리 강의</div>
+        <div class="card-quote">"창작을 이어가는 작가의 자기 점검, 비교 심리 관련 강의가 있으면 좋겠습니다"</div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">강의 요청</div>
+        <div class="card-title">유튜브 영상 만들기 / 영화제작 중급 / 공모전 대비</div>
+        <div class="card-quote">"김햄찌 같은 유투브 영상만들기, 영화제작 중급 강의, 3월 영화제를 겨냥한 공모전 강의"</div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">강의 요청</div>
+        <div class="card-title">바이브코딩 (게임/앱 만들기)</div>
+        <div class="card-quote">"게임, 앱만들기 등 다양한 바이브코딩 배우고 싶어요"</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 따능AI -->
+  <div class="category ai" data-group="ai">
+    <div class="category-header">
+      <div class="category-icon">🤖</div>
+      <div class="category-title">따능AI</div>
+      <div class="category-count" id="label-ai"></div>
+    </div>
+    <div class="card-list">
+
+      <div class="card">
+        <div class="card-tag">UI/UX</div>
+        <div class="card-title">다크모드 / 화이트모드 전환 기능</div>
+        <div class="card-quote">
+          "홈페이지 테마 변경 스위치 기능 있으면 괜찮겠다는 생각이 들었습니다. 따능은 기본은 다크니깐 화이트모드라 해야할까요?"<br>
+          "따능AI 사용해서 강의할 때 강의실이 어두워서 잘 안보일 때가 있는데 다크 모드와 화이트 모드를 선택할 수 있으면 좋겠습니다"
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">기능 개선</div>
+        <div class="card-title">이미지 생성도구 안내 / 온보딩 개선</div>
+        <div class="card-quote">"다른 이미지 생성도구(12개)를 선택했을 때, 안내 일러스트나 블로그 링크 안내하는 것이 있으면 좋겠어요! 각 프로그램의 간단한 소개, 장점, 주요 기능을 안내하는 그림이나 블로그 링크가 있으면 매우 유용할 듯합니다"</div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">기능 요청</div>
+        <div class="card-title">레고 애니메이션 효과</div>
+        <div class="card-quote">"레고 애니메이션 효과 원해요~~"</div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">기능 요청</div>
+        <div class="card-title">법률/의학 분야 이미지·영상 확대</div>
+        <div class="card-quote">"법률이나 의학 같은 부분으로도 좀 더 많은 부분이 있으면 좋겠어요! 뼈나 근육 이미지나 영상이 필요한 경우가 많은데 한계가 있습니다"</div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">기능 요청</div>
+        <div class="card-title">스토리보드 이미지 자동 생성</div>
+        <div class="card-quote">"스토리 만들고 그 스토리에 맞는 스토리보드를 이미지로 변환하기 — 이미지를 20장 정도 간단한 형태로 출력해 주는 기능이 필요합니다"</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    따능레터 VOC 분석 · 53호 · 54호 (2025년 1~2주차)
+  </div>
+
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.category').forEach(cat => {
+      const key = cat.dataset.group;
+      const count = cat.querySelectorAll('.card').length;
+      document.getElementById('count-' + key).textContent = count;
+      document.getElementById('label-' + key).textContent = count + '건';
+    });
+  });
+</script>
+</body>
+</html>
